@@ -16,14 +16,33 @@
 
 from  fastapi import FastAPI
 from models import Product
+from database_config import session, engine
+import database_models
 
 app = FastAPI()
+
+database_models.Base.metadata.create_all(bind = engine)
 
 products = [
     Product(id = 1, name = "Car", description = "BMW", price = 25000000, quantity = 1),
     Product(id = 2, name = "Bike", description = "Kawasaki", price = 2500000, quantity = 2),
     Product(id = 3, name = "Car", description = "Mercedes", price = 30000000, quantity = 1),
 ]
+
+def init_db():
+    # db connection
+    db = session()
+
+    count = db.query(database_models.Product).count
+
+    # query
+    if count == 0:
+        for product in products:
+            db.add(database_models.Product(**product.model_dump()))
+
+    db.commit()
+
+init_db()
 
 @app.get("/")
 def greet():
